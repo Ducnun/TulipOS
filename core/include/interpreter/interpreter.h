@@ -6,7 +6,6 @@
 #include "runtime/modules/gpio_module.h"
 #include "runtime/modules/math_module.h"
 #include "runtime/modules/system_module.h"
-#include "signals.h"
 #include <cstring>
 
 class Interpreter : public StmtVisitor, public ExprVisitor {    
