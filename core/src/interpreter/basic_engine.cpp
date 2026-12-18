@@ -61,24 +61,24 @@ void BasicEngine::runInternal(int startLine, bool shouldReset, bool limitToOneLi
     
     auto pc = _program.lower_bound(startLine);
     
-    _host.service();
+    _taskControl.yield();
     while (pc != _program.end() && !_ctx.halted){
         _ctx.currentLine = pc->first;
 
         // Handle break requests
-        if (_host.checkBreakRequested()){
-            _host.print("! BREAK TRIG'D ON ");
-            _host.print(std::to_string(_ctx.currentLine));
-            _host.print("\n");
+        if (_taskControl.checkBreakRequested()){
+            _programIO.write("! BREAK TRIG'D ON ");
+            _programIO.write(std::to_string(_ctx.currentLine));
+            _programIO.write("\n");
             return;
         }
-        _host.service();
+        _taskControl.yield();
         
         if (pc->second.statement){
             try{
                 pc->second.statement->accept(_interpreter);
             } catch (const std::exception& e){
-                _host.print("? RUNTIME ERROR: " + std::string(e.what()) + "\n");
+                _programIO.write("? RUNTIME ERROR: " + std::string(e.what()) + "\n");
                 break;
             }
         }
@@ -100,7 +100,7 @@ void BasicEngine::runInternal(int startLine, bool shouldReset, bool limitToOneLi
 
 void BasicEngine::list(){
     for (auto const& line : _program) {
-        _host.print(std::to_string(line.first) + " " + line.second.source + "\n");
+        _programIO.write(std::to_string(line.first) + " " + line.second.source + "\n");
     }
 }
 
@@ -147,26 +147,26 @@ StmtPtr BasicEngine::wrapStatements(std::vector<StmtPtr>&& statements){
 }
 
 void BasicEngine::DumpProgram() {
-    _host.print(_symTable.DumpTable().c_str());
-    _host.print("--- PROGRAM AST DUMP ---\n");
+    _programIO.write(_symTable.DumpTable().c_str());
+    _programIO.write("--- PROGRAM AST DUMP ---\n");
 
     PrettyPrinter printer(_symTable);
 
     // Iterating through the map of program lines
     for (auto const& [lineNum, lineData] : _program) {
-        _host.print("[");
-        _host.print(std::to_string(lineNum));
-        _host.print("] ");
+        _programIO.write("[");
+        _programIO.write(std::to_string(lineNum));
+        _programIO.write("] ");
         
         // This triggers the visitor pattern
         std::string output = printer.print(lineData.statement);
-        _host.print(output);
+        _programIO.write(output);
     }
-    _host.print("------------------------\n");
+    _programIO.write("------------------------\n");
 
-    _host.print("Size: ");
-    _host.print(std::to_string(reportProgramSize()));
-    _host.print("\nTotal space: ");
-    _host.print(std::to_string(PROGRAM_SIZE));
-    _host.print("\n");
+    _programIO.write("Size: ");
+    _programIO.write(std::to_string(reportProgramSize()));
+    _programIO.write("\nTotal space: ");
+    _programIO.write(std::to_string(PROGRAM_SIZE));
+    _programIO.write("\n");
 }

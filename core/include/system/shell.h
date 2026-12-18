@@ -1,56 +1,58 @@
-#pragma once 
+#pragma once
 
-#include <map>
-#include <unordered_map>
-#include <memory>
-#include <sstream>
-#ifdef ESP32    // Heap cap not available for native builds
-#include "esp_heap_caps.h"
-#endif
-#include "hal/ihost.h"
 #include "engine/basic_engine.h"
-#include "services/storage_service.h"
+#include "engine/iprogramio.h"
+#include "kernel/api/istorage_service.h"
+#include "kernel/api/itask_control.h"
+#include "system/api/iconsole.h"
+#include "utils/stringview.h"
+#include <cstddef>
 
-// Debug
-#include "interpreter/pretty_printer.h" 
+class Shell {
+public:
+    Shell(IConsole& console, IProgramIO& programIO, IStorageService& storage,
+          ITaskControl& taskControl)
+        : _console(console),
+          _programIO(programIO),
+          _storage(storage),
+          _taskControl(taskControl),
+          _engine(programIO, taskControl) {}
 
-class Shell{
-public: 
-    /**
-     * @brief Construct a new Basic Interpreter object
-     * @param io A reference to an IHost (console or ESP32 based)
-     */
-    Shell(IHost& host, StorageService& storage);
-    /**
-     * @brief Destroy the Basic Interpreter object
-     */
-    ~Shell() = default;
-    /**
-     * @brief Start main REPL loop
-     */
-    void runREPL();
-    
+    void run();
+
 private:
-    IHost& _host;   ///< Reference to IO system for input/output
-    StorageService& _storage;   ///< Reference to storage service
-    BasicEngine _engine;        ///< Runs BASIC interpreter
-    const char* _prompt;        ///< String used as prompt
+    enum class CommandResult {
+        NotHandled,
+        Handled,
+        Exit,
+    };
 
-    void printWelcome();
+    struct Command {
+        const char* name;
+        const char* usage;
+        const char* description;
+        CommandResult (Shell::*handler)(util::StringView arguments);
+    };
 
-    /**
-     * @brief Preprocesses the input line, trims whitespace forces all uper
-     * @param line 
-     * @return std::string 
-     */
-    std::string toUpper(const std::string& line);
+    IConsole& _console;
+    IProgramIO& _programIO;
+    IStorageService& _storage;
+    ITaskControl& _taskControl;
+    BasicEngine _engine;
 
-    /**
-     * @brief Handled interpreter specific commands 'RUN', 'LIST', 'NEW', 'DUMP'
-     * @param line Preprocessed line
-     * @return true If the directive was handled
-     * @return false If the input needs to be passed down to the rest of the interpreter chain
-     */
-    bool handleREPLDirective(const std::string& line);
-    void handleLoad(const std::string& path);
+    static const Command* commandTable(size_t& count);
+    CommandResult executeCommand(util::StringView line);
+    CommandResult commandExit(util::StringView arguments);
+    CommandResult commandRun(util::StringView arguments);
+    CommandResult commandList(util::StringView arguments);
+    CommandResult commandNew(util::StringView arguments);
+    CommandResult commandDump(util::StringView arguments);
+    CommandResult commandCls(util::StringView arguments);
+    CommandResult commandPwd(util::StringView arguments);
+    CommandResult commandLs(util::StringView arguments);
+    CommandResult commandLoad(util::StringView arguments);
+    CommandResult commandHelp(util::StringView arguments);
+    CommandResult commandCd(util::StringView arguments);
+    void listDirectory();
+    void loadProgram(util::StringView path);
 };

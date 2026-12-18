@@ -9,6 +9,16 @@
 
 #include "hal/ikeyboard.h"
 
+/**
+ * @brief Enum that represents the different possible states for extended and break scancodes
+ */
+enum ScancodeState {
+    Normal,
+    ExpectExtended,
+    ExpectBreak,
+    ExpectExtendedBreak,
+};
+
 class PS2Keyboard : public IKeyboard{
 public:
     /**
@@ -113,7 +123,9 @@ private:
      * @brief Sends a byte to the keyboard by taking over communication
      * @param data Byte sent to the keyboard
      */
-    void sendByteToKeyboard(uint8_t data);
+    bool sendByteToKeyboard(uint8_t data);
+    bool waitForClockLevel(int level);
+    void releaseBusAfterTransmit();
 
     /**
      * @brief Sets the LEDs on the keyboard
